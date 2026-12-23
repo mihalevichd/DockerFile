@@ -1,0 +1,43 @@
+name: "wiz-cli"
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  wiz-cli-image-scan:
+    name: "Wiz-cli Image Scan"
+    runs-on: ubuntu-latest
+    env:
+      SCAN_PATH: "." # Relative path in the repo containing your Dockerfile
+      TAG: "docker-tag" # Tag to use for the built image
+      POLICY: "Default vulnerabilities policy" # Desired Wiz CI/CD policy name
+      WIZ_ENV: "gov" # Use "gov" for gov.wiz.io, or "fedramp" for app.wiz.us
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build the Docker image
+        run: cd $SCAN_PATH && docker build . --file Dockerfile --tag $TAG
+
+      - name: Download Wiz CLI
+        run: curl -o wizcli https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64 && chmod +x wizcli
+
+      - name: Run wiz-cli docker image scan
+        env:
+          WIZ_CLIENT_ID: ${{ secrets.WIZ_CLIENT_ID }}
+          WIZ_CLIENT_SECRET: ${{ secrets.WIZ_CLIENT_SECRET }}
+        run: ./wizcli scan container-image $TAG --policies "$POLICY"
+
+      - name: Fetch digest of Docker image for Graph enrichment
+        env:
+          WIZ_CLIENT_ID: ${{ secrets.WIZ_CLIENT_ID }}
+          WIZ_CLIENT_SECRET: ${{ secrets.WIZ_CLIENT_SECRET }}
+        run: ./wizcli tag $TAG
