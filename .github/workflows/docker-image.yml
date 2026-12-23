@@ -14,7 +14,7 @@ jobs:
       SCAN_PATH: "." # Relative path in the repo containing your Dockerfile
       TAG: "docker-tag" # Tag to use for the built image
       POLICY: "Default vulnerabilities policy" # Desired Wiz CI/CD policy name
-      WIZ_ENV: "gov" # Use "gov" for gov.wiz.io, or "fedramp" for app.wiz.us
+      WIZ_ENV: "fedramp" # Must be "fedramp" for app.wiz.us
 
     defaults:
       run:
@@ -28,17 +28,7 @@ jobs:
         run: cd $SCAN_PATH && docker build . --file Dockerfile --tag $TAG
 
       - name: Download Wiz CLI
-        run: curl -o wizcli https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64 && chmod +x wizcli
-        
-      - name: Test Wiz Auth Endpoint
-        env:
-          WIZ_CLIENT_ID: ${{ secrets.WIZ_CLIENT_ID }}
-          WIZ_CLIENT_SECRET: ${{ secrets.WIZ_CLIENT_SECRET }}
-        run: |
-          curl -sS -w "\nHTTP_STATUS:%{http_code}\n" -X POST \
-            "https://auth.app.wiz.us/oauth/token" \
-            -H "Content-Type: application/x-www-form-urlencoded" \
-            -d "grant_type=client_credentials&audience=wiz-api&client_id=$WIZ_CLIENT_ID&client_secret=$WIZ_CLIENT_SECRET"
+        run: curl -Lo wizcli https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64 && chmod +x wizcli
 
       - name: Run wiz-cli docker image scan
         env:
