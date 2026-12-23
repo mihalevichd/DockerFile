@@ -29,6 +29,16 @@ jobs:
 
       - name: Download Wiz CLI
         run: curl -o wizcli https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64 && chmod +x wizcli
+        
+      - name: Test Wiz Auth Endpoint
+        env:
+          WIZ_CLIENT_ID: ${{ secrets.WIZ_CLIENT_ID }}
+          WIZ_CLIENT_SECRET: ${{ secrets.WIZ_CLIENT_SECRET }}
+        run: |
+          curl -sS -w "\nHTTP_STATUS:%{http_code}\n" -X POST \
+            "https://auth.app.wiz.us/oauth/token" \
+            -H "Content-Type: application/x-www-form-urlencoded" \
+            -d "grant_type=client_credentials&audience=wiz-api&client_id=$WIZ_CLIENT_ID&client_secret=$WIZ_CLIENT_SECRET"
 
       - name: Run wiz-cli docker image scan
         env:
